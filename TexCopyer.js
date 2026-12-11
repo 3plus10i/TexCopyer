@@ -67,10 +67,26 @@
         },
         {
             match: u => u.includes('chatgpt.com'),
-            selector: '[data-math-source]',
-            extract: el => formatLatex(
-                safeAttr(el, 'data-math-source').trim()
-            ),
+            selector: [
+                '[data-math-source]',
+                '[data-d-component="math"]:not([data-math-source])',
+                '.katex:not([data-math-source] *):not([data-d-component="math"] *)'
+            ].join(', '),
+            extract: el => {
+                const raw =
+                    el.getAttribute('data-math-source') ||
+                    el.querySelector('[data-math-source]')
+                        ?.getAttribute('data-math-source') ||
+                    el.querySelector('annotation[encoding="application/x-tex"]')
+                        ?.textContent ||
+                    el.querySelector('annotation')?.textContent ||
+                    el.getAttribute('data-latex') ||
+                    el.getAttribute('data-tex') ||
+                    '';
+
+                const tex = raw.trim();
+                return tex ? formatLatex(tex) : '';
+            },
         },
         // Kimi (moonshot.cn) — Vue生产构建剥离了内部引用，
         // 且仅通过闭包持有LaTeX源码，暂无可靠提取路径。
